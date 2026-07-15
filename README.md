@@ -5,6 +5,7 @@ proyectos de investigación de la UNSA (portal del VRI), carga a un **Data Wareh
 dimensional en PostgreSQL (Docker)** y **Dashboard Ejecutivo** HTML interactivo.
 
 - **Guía de ejecución paso a paso: [GUIA_EJECUCION.md](GUIA_EJECUCION.md)** ← empieza aquí
+- **Documentación técnica (cómo está hecho por dentro): [DOCUMENTACION_TECNICA.md](DOCUMENTACION_TECNICA.md)**
 - Plan de trabajo: [PLAN.md](PLAN.md)
 - Informe ejecutivo: [informe/INFORME_EJECUTIVO.md](informe/INFORME_EJECUTIVO.md)
 - Dashboard: `dashboard/dashboard.html` (abrir en el navegador)
