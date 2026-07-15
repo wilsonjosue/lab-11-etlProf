@@ -1,0 +1,212 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<transformation>
+  <info>
+    <name>t3_estados_facultades_bd</name>
+    <description>F3: extrae de la BD origen (PostgreSQL) los estados por proyecto y el agregado facultad-esquema, y los deja en staging</description>
+    <trans_version/>
+    <trans_type>Normal</trans_type>
+    <directory>/</directory>
+    <parameters/>
+    <log/>
+    <maxdate>
+      <connection/>
+      <table/>
+      <field/>
+      <offset>0.0</offset>
+      <maxdiff>0.0</maxdiff>
+    </maxdate>
+    <size_rowset>10000</size_rowset>
+  </info>
+  <notepads>
+    <notepad>
+      <note>FUENTE 3 (Base de datos PostgreSQL "origen"):
+- origen.proyecto_estado: estado de cada proyecto (el codigo invalido "I" se trata en la carga del DW)
+- origen.facultad_esquema: total de proyectos por facultad y esquema (el portal solo publica este nivel)</note>
+      <xloc>32</xloc><yloc>16</yloc><width>520</width><heigth>80</heigth>
+      <fontname>Segoe UI</fontname><fontsize>10</fontsize><fontbold>N</fontbold><fontitalic>N</fontitalic>
+      <fontcolorred>0</fontcolorred><fontcolorgreen>0</fontcolorgreen><fontcolorblue>0</fontcolorblue>
+      <backgroundcolorred>255</backgroundcolorred><backgroundcolorgreen>245</backgroundcolorgreen><backgroundcolorblue>200</backgroundcolorblue>
+      <bordercolorred>100</bordercolorred><bordercolorgreen>100</bordercolorgreen><bordercolorblue>100</bordercolorblue>
+    </notepad>
+  </notepads>
+  <connection>
+    <name>dw_postgres</name>
+    <server>localhost</server>
+    <type>POSTGRESQL</type>
+    <access>Native</access>
+    <database>unsa_dw</database>
+    <port>5433</port>
+    <username>etl</username>
+    <password>etl2026</password>
+    <servername/>
+    <data_tablespace/>
+    <index_tablespace/>
+    <attributes>
+      <attribute><code>QUOTE_ALL_FIELDS</code><attribute>N</attribute></attribute>
+      <attribute><code>SUPPORTS_BOOLEAN_DATA_TYPE</code><attribute>Y</attribute></attribute>
+      <attribute><code>SUPPORTS_TIMESTAMP_DATA_TYPE</code><attribute>Y</attribute></attribute>
+    </attributes>
+  </connection>
+  <order>
+    <hop><from>BD origen: proyecto_estado</from><to>Estandarizar estado</to><enabled>Y</enabled></hop>
+    <hop><from>Estandarizar estado</from><to>Cargar staging.stg_proyecto_estado</to><enabled>Y</enabled></hop>
+    <hop><from>BD origen: facultad_esquema</from><to>Cargar staging.stg_facultad_esquema</to><enabled>Y</enabled></hop>
+  </order>
+  <step>
+    <name>BD origen: proyecto_estado</name>
+    <type>TableInput</type>
+    <description>Extraccion de la Fuente 3 (tabla transaccional)</description>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <partitioning>
+      <method>none</method>
+      <schema_name/>
+    </partitioning>
+    <connection>dw_postgres</connection>
+    <sql>SELECT anio, titulo, estado
+FROM origen.proyecto_estado</sql>
+    <limit>0</limit>
+    <lookup/>
+    <execute_each_row>N</execute_each_row>
+    <variables_active>N</variables_active>
+    <lazy_conversion_active>N</lazy_conversion_active>
+    <GUI><xloc>128</xloc><yloc>176</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>Estandarizar estado</name>
+    <type>ScriptValueMod</type>
+    <description>titulo_norm + anio entero</description>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <partitioning>
+      <method>none</method>
+      <schema_name/>
+    </partitioning>
+    <compatible>N</compatible>
+    <optimizationLevel>9</optimizationLevel>
+    <jsScripts>
+      <jsScript>
+        <jsScript_type>0</jsScript_type>
+        <jsScript_name>Script 1</jsScript_name>
+        <jsScript_script>var t = (titulo == null) ? "" : titulo.replace(/\s+/g, " ").trim();
+var titulo_norm = t.toUpperCase();
+
+var anio_i = null;
+if (anio != null &amp;&amp; anio.trim() != "") {
+  anio_i = parseInt(anio.trim(), 10);
+}
+
+var estado_limpio = (estado == null) ? null : estado.trim();
+
+if (anio_i == null || isNaN(anio_i) || titulo_norm == "") {
+  trans_Status = SKIP_TRANSFORMATION;
+} else {
+  trans_Status = CONTINUE_TRANSFORMATION;
+}</jsScript_script>
+      </jsScript>
+    </jsScripts>
+    <fields>
+      <field><name>anio_i</name><rename>anio_i</rename><type>Integer</type><length>-1</length><precision>-1</precision><replace>N</replace></field>
+      <field><name>titulo_norm</name><rename>titulo_norm</rename><type>String</type><length>-1</length><precision>-1</precision><replace>N</replace></field>
+      <field><name>estado_limpio</name><rename>estado_limpio</rename><type>String</type><length>-1</length><precision>-1</precision><replace>N</replace></field>
+    </fields>
+    <GUI><xloc>352</xloc><yloc>176</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>Cargar staging.stg_proyecto_estado</name>
+    <type>TableOutput</type>
+    <description/>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <partitioning>
+      <method>none</method>
+      <schema_name/>
+    </partitioning>
+    <connection>dw_postgres</connection>
+    <schema>staging</schema>
+    <table>stg_proyecto_estado</table>
+    <commit>1000</commit>
+    <truncate>Y</truncate>
+    <ignore_errors>N</ignore_errors>
+    <use_batch>Y</use_batch>
+    <specify_fields>Y</specify_fields>
+    <partitioning_enabled>N</partitioning_enabled>
+    <partitioning_field/>
+    <partitioning_daily>N</partitioning_daily>
+    <partitioning_monthly>Y</partitioning_monthly>
+    <tablename_in_field>N</tablename_in_field>
+    <tablename_field/>
+    <tablename_in_table>Y</tablename_in_table>
+    <return_keys>N</return_keys>
+    <return_field/>
+    <fields>
+      <field><column_name>anio</column_name><stream_name>anio_i</stream_name></field>
+      <field><column_name>titulo_norm</column_name><stream_name>titulo_norm</stream_name></field>
+      <field><column_name>estado</column_name><stream_name>estado_limpio</stream_name></field>
+    </fields>
+    <GUI><xloc>608</xloc><yloc>176</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>BD origen: facultad_esquema</name>
+    <type>TableInput</type>
+    <description>Agregado facultad x esquema</description>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <partitioning>
+      <method>none</method>
+      <schema_name/>
+    </partitioning>
+    <connection>dw_postgres</connection>
+    <sql>SELECT cod_facultad,
+       TRIM(facultad) AS facultad,
+       TRIM(esquema)  AS esquema,
+       CAST(total AS INTEGER) AS total
+FROM origen.facultad_esquema
+WHERE total ~ '^[0-9]+$'
+  AND esquema IS NOT NULL AND TRIM(esquema) &lt;&gt; ''  -- descarta filas de totales</sql>
+    <limit>0</limit>
+    <lookup/>
+    <execute_each_row>N</execute_each_row>
+    <variables_active>N</variables_active>
+    <lazy_conversion_active>N</lazy_conversion_active>
+    <GUI><xloc>128</xloc><yloc>320</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>Cargar staging.stg_facultad_esquema</name>
+    <type>TableOutput</type>
+    <description/>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <partitioning>
+      <method>none</method>
+      <schema_name/>
+    </partitioning>
+    <connection>dw_postgres</connection>
+    <schema>staging</schema>
+    <table>stg_facultad_esquema</table>
+    <commit>1000</commit>
+    <truncate>Y</truncate>
+    <ignore_errors>N</ignore_errors>
+    <use_batch>Y</use_batch>
+    <specify_fields>Y</specify_fields>
+    <partitioning_enabled>N</partitioning_enabled>
+    <partitioning_field/>
+    <partitioning_daily>N</partitioning_daily>
+    <partitioning_monthly>Y</partitioning_monthly>
+    <tablename_in_field>N</tablename_in_field>
+    <tablename_field/>
+    <tablename_in_table>Y</tablename_in_table>
+    <return_keys>N</return_keys>
+    <return_field/>
+    <fields>
+      <field><column_name>cod_facultad</column_name><stream_name>cod_facultad</stream_name></field>
+      <field><column_name>facultad</column_name><stream_name>facultad</stream_name></field>
+      <field><column_name>esquema</column_name><stream_name>esquema</stream_name></field>
+      <field><column_name>total</column_name><stream_name>total</stream_name></field>
+    </fields>
+    <GUI><xloc>608</xloc><yloc>320</yloc><draw>Y</draw></GUI>
+  </step>
+  <step_error_handling/>
+  <slave-step-copy-partition-distribution/>
+  <slave_transformation>N</slave_transformation>
+</transformation>

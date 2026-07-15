@@ -1,0 +1,258 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<transformation>
+  <info>
+    <name>t2_esquemas_excel</name>
+    <description>F2: extrae el Excel de esquemas financieros, estandariza y carga staging.stg_proyecto_esquema</description>
+    <trans_version/>
+    <trans_type>Normal</trans_type>
+    <directory>/</directory>
+    <parameters/>
+    <log/>
+    <maxdate>
+      <connection/>
+      <table/>
+      <field/>
+      <offset>0.0</offset>
+      <maxdiff>0.0</maxdiff>
+    </maxdate>
+    <size_rowset>10000</size_rowset>
+  </info>
+  <notepads>
+    <notepad>
+      <note>FUENTE 2 (Excel): data/fuentes/f2_esquemas_financieros.xlsx
+Hoja proyectos_esquema: anio, titulo, investigadores, id_esquema, esquema_financiero.
+Se estandariza titulo_norm para integrarla con la Fuente 1.</note>
+      <xloc>32</xloc><yloc>16</yloc><width>460</width><heigth>80</heigth>
+      <fontname>Segoe UI</fontname><fontsize>10</fontsize><fontbold>N</fontbold><fontitalic>N</fontitalic>
+      <fontcolorred>0</fontcolorred><fontcolorgreen>0</fontcolorgreen><fontcolorblue>0</fontcolorblue>
+      <backgroundcolorred>255</backgroundcolorred><backgroundcolorgreen>245</backgroundcolorgreen><backgroundcolorblue>200</backgroundcolorblue>
+      <bordercolorred>100</bordercolorred><bordercolorgreen>100</bordercolorgreen><bordercolorblue>100</bordercolorblue>
+    </notepad>
+  </notepads>
+  <connection>
+    <name>dw_postgres</name>
+    <server>localhost</server>
+    <type>POSTGRESQL</type>
+    <access>Native</access>
+    <database>unsa_dw</database>
+    <port>5433</port>
+    <username>etl</username>
+    <password>etl2026</password>
+    <servername/>
+    <data_tablespace/>
+    <index_tablespace/>
+    <attributes>
+      <attribute><code>QUOTE_ALL_FIELDS</code><attribute>N</attribute></attribute>
+      <attribute><code>SUPPORTS_BOOLEAN_DATA_TYPE</code><attribute>Y</attribute></attribute>
+      <attribute><code>SUPPORTS_TIMESTAMP_DATA_TYPE</code><attribute>Y</attribute></attribute>
+    </attributes>
+  </connection>
+  <order>
+    <hop><from>Entrada Excel esquemas</from><to>Estandarizar campos</to><enabled>Y</enabled></hop>
+    <hop><from>Estandarizar campos</from><to>Ordenar</to><enabled>Y</enabled></hop>
+    <hop><from>Ordenar</from><to>Quitar duplicados</to><enabled>Y</enabled></hop>
+    <hop><from>Quitar duplicados</from><to>Cargar staging.stg_proyecto_esquema</to><enabled>Y</enabled></hop>
+  </order>
+  <step>
+    <name>Entrada Excel esquemas</name>
+    <type>ExcelInput</type>
+    <description>Extraccion de la Fuente 2</description>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <partitioning>
+      <method>none</method>
+      <schema_name/>
+    </partitioning>
+    <header>Y</header>
+    <noempty>Y</noempty>
+    <stoponempty>N</stoponempty>
+    <filefield/>
+    <sheetfield/>
+    <sheetrownumfield/>
+    <rownumfield/>
+    <sheetname/>
+    <filename_Field/>
+    <extension_Field/>
+    <path_Field/>
+    <size_Field/>
+    <hidden_Field/>
+    <last_modification_time_Field/>
+    <uri_Field/>
+    <root_uri_Field/>
+    <limit>0</limit>
+    <encoding/>
+    <add_to_result_filenames>N</add_to_result_filenames>
+    <accept_filenames>N</accept_filenames>
+    <accept_field/>
+    <accept_stepname/>
+    <file>
+      <name>${Internal.Entry.Current.Directory}/../data/fuentes/f2_esquemas_financieros.xlsx</name>
+      <filemask/>
+      <exclude_filemask/>
+      <file_required>Y</file_required>
+      <include_subfolders>N</include_subfolders>
+    </file>
+    <fields>
+      <field><name>anio</name><type>String</type><length>-1</length><precision>-1</precision><trim_type>both</trim_type><repeat>N</repeat><format/><currency/><decimal/><group/></field>
+      <field><name>titulo</name><type>String</type><length>-1</length><precision>-1</precision><trim_type>both</trim_type><repeat>N</repeat><format/><currency/><decimal/><group/></field>
+      <field><name>investigadores</name><type>String</type><length>-1</length><precision>-1</precision><trim_type>both</trim_type><repeat>N</repeat><format/><currency/><decimal/><group/></field>
+      <field><name>id_esquema</name><type>Number</type><length>-1</length><precision>-1</precision><trim_type>both</trim_type><repeat>N</repeat><format/><currency/><decimal/><group/></field>
+      <field><name>esquema_financiero</name><type>String</type><length>-1</length><precision>-1</precision><trim_type>both</trim_type><repeat>N</repeat><format/><currency/><decimal/><group/></field>
+    </fields>
+    <sheets>
+      <sheet>
+        <name>proyectos_esquema</name>
+        <startrow>0</startrow>
+        <startcol>0</startcol>
+      </sheet>
+    </sheets>
+    <strict_types>N</strict_types>
+    <error_ignored>N</error_ignored>
+    <error_line_skipped>N</error_line_skipped>
+    <bad_line_files_destination_directory/>
+    <bad_line_files_extension>warning</bad_line_files_extension>
+    <error_line_files_destination_directory/>
+    <error_line_files_extension>error</error_line_files_extension>
+    <line_number_files_destination_directory/>
+    <line_number_files_extension>line</line_number_files_extension>
+    <shortFileFieldName/>
+    <pathFieldName/>
+    <hiddenFieldName/>
+    <lastModificationTimeFieldName/>
+    <uriNameFieldName/>
+    <rootUriNameFieldName/>
+    <extensionFieldName/>
+    <sizeFieldName/>
+    <spreadsheet_type>SAX_POI</spreadsheet_type>
+    <GUI><xloc>128</xloc><yloc>192</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>Estandarizar campos</name>
+    <type>ScriptValueMod</type>
+    <description>titulo_norm y tipos de datos</description>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <partitioning>
+      <method>none</method>
+      <schema_name/>
+    </partitioning>
+    <compatible>N</compatible>
+    <optimizationLevel>9</optimizationLevel>
+    <jsScripts>
+      <jsScript>
+        <jsScript_type>0</jsScript_type>
+        <jsScript_name>Script 1</jsScript_name>
+        <jsScript_script>var t = (titulo == null) ? "" : titulo.replace(/\s+/g, " ").trim();
+var titulo_norm = t.toUpperCase();
+
+var anio_i = null;
+if (anio != null &amp;&amp; anio.trim() != "") {
+  anio_i = parseInt(anio.trim(), 10);
+}
+
+var id_esquema_i = null;
+if (id_esquema != null) {
+  id_esquema_i = Math.round(id_esquema);
+}
+
+var esquema = (esquema_financiero == null) ? null : esquema_financiero.replace(/\s+/g, " ").trim();
+
+if (anio_i == null || isNaN(anio_i) || titulo_norm == "" || id_esquema_i == null) {
+  trans_Status = SKIP_TRANSFORMATION;
+} else {
+  trans_Status = CONTINUE_TRANSFORMATION;
+}</jsScript_script>
+      </jsScript>
+    </jsScripts>
+    <fields>
+      <field><name>anio_i</name><rename>anio_i</rename><type>Integer</type><length>-1</length><precision>-1</precision><replace>N</replace></field>
+      <field><name>titulo_norm</name><rename>titulo_norm</rename><type>String</type><length>-1</length><precision>-1</precision><replace>N</replace></field>
+      <field><name>id_esquema_i</name><rename>id_esquema_i</rename><type>Integer</type><length>-1</length><precision>-1</precision><replace>N</replace></field>
+      <field><name>esquema</name><rename>esquema</rename><type>String</type><length>-1</length><precision>-1</precision><replace>N</replace></field>
+    </fields>
+    <GUI><xloc>320</xloc><yloc>192</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>Ordenar</name>
+    <type>SortRows</type>
+    <description/>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <partitioning>
+      <method>none</method>
+      <schema_name/>
+    </partitioning>
+    <directory>${java.io.tmpdir}</directory>
+    <prefix>srt</prefix>
+    <sort_size>1000000</sort_size>
+    <free_memory/>
+    <compress>N</compress>
+    <compress_variable/>
+    <unique_rows>N</unique_rows>
+    <fields>
+      <field><name>anio_i</name><ascending>Y</ascending><case_sensitive>N</case_sensitive><collator_enabled>N</collator_enabled><collator_strength>0</collator_strength><presorted>N</presorted></field>
+      <field><name>titulo_norm</name><ascending>Y</ascending><case_sensitive>N</case_sensitive><collator_enabled>N</collator_enabled><collator_strength>0</collator_strength><presorted>N</presorted></field>
+      <field><name>id_esquema_i</name><ascending>Y</ascending><case_sensitive>N</case_sensitive><collator_enabled>N</collator_enabled><collator_strength>0</collator_strength><presorted>N</presorted></field>
+    </fields>
+    <GUI><xloc>512</xloc><yloc>192</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>Quitar duplicados</name>
+    <type>Unique</type>
+    <description/>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <partitioning>
+      <method>none</method>
+      <schema_name/>
+    </partitioning>
+    <count_rows>N</count_rows>
+    <count_field/>
+    <reject_duplicate_row>N</reject_duplicate_row>
+    <error_description/>
+    <fields>
+      <field><name>anio_i</name><case_insensitive>N</case_insensitive></field>
+      <field><name>titulo_norm</name><case_insensitive>Y</case_insensitive></field>
+      <field><name>id_esquema_i</name><case_insensitive>N</case_insensitive></field>
+    </fields>
+    <GUI><xloc>688</xloc><yloc>192</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>Cargar staging.stg_proyecto_esquema</name>
+    <type>TableOutput</type>
+    <description/>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <partitioning>
+      <method>none</method>
+      <schema_name/>
+    </partitioning>
+    <connection>dw_postgres</connection>
+    <schema>staging</schema>
+    <table>stg_proyecto_esquema</table>
+    <commit>1000</commit>
+    <truncate>Y</truncate>
+    <ignore_errors>N</ignore_errors>
+    <use_batch>Y</use_batch>
+    <specify_fields>Y</specify_fields>
+    <partitioning_enabled>N</partitioning_enabled>
+    <partitioning_field/>
+    <partitioning_daily>N</partitioning_daily>
+    <partitioning_monthly>Y</partitioning_monthly>
+    <tablename_in_field>N</tablename_in_field>
+    <tablename_field/>
+    <tablename_in_table>Y</tablename_in_table>
+    <return_keys>N</return_keys>
+    <return_field/>
+    <fields>
+      <field><column_name>anio</column_name><stream_name>anio_i</stream_name></field>
+      <field><column_name>titulo_norm</column_name><stream_name>titulo_norm</stream_name></field>
+      <field><column_name>id_esquema</column_name><stream_name>id_esquema_i</stream_name></field>
+      <field><column_name>esquema</column_name><stream_name>esquema</stream_name></field>
+    </fields>
+    <GUI><xloc>896</xloc><yloc>192</yloc><draw>Y</draw></GUI>
+  </step>
+  <step_error_handling/>
+  <slave-step-copy-partition-distribution/>
+  <slave_transformation>N</slave_transformation>
+</transformation>

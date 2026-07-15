@@ -1,0 +1,222 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<transformation>
+  <info>
+    <name>t1_proyectos_csv</name>
+    <description>F1: extrae el CSV global de proyectos VRI, limpia, estandariza, deduplica y carga staging.stg_proyecto</description>
+    <trans_version/>
+    <trans_type>Normal</trans_type>
+    <directory>/</directory>
+    <parameters/>
+    <log/>
+    <maxdate>
+      <connection/>
+      <table/>
+      <field/>
+      <offset>0.0</offset>
+      <maxdiff>0.0</maxdiff>
+    </maxdate>
+    <size_rowset>10000</size_rowset>
+  </info>
+  <notepads>
+    <notepad>
+      <note>FUENTE 1 (CSV): data/fuentes/f1_proyectos_vri.csv
+Limpieza: trim, colapso de espacios, filtrado de nulos.
+Estandarizacion: titulo_norm en mayusculas, anio a entero.
+Derivados: num_investigadores, investigador_principal.
+Deduplicacion por (anio, titulo_norm).</note>
+      <xloc>32</xloc><yloc>16</yloc><width>460</width><heigth>110</heigth>
+      <fontname>Segoe UI</fontname><fontsize>10</fontsize><fontbold>N</fontbold><fontitalic>N</fontitalic>
+      <fontcolorred>0</fontcolorred><fontcolorgreen>0</fontcolorgreen><fontcolorblue>0</fontcolorblue>
+      <backgroundcolorred>255</backgroundcolorred><backgroundcolorgreen>245</backgroundcolorgreen><backgroundcolorblue>200</backgroundcolorblue>
+      <bordercolorred>100</bordercolorred><bordercolorgreen>100</bordercolorgreen><bordercolorblue>100</bordercolorblue>
+    </notepad>
+  </notepads>
+  <connection>
+    <name>dw_postgres</name>
+    <server>localhost</server>
+    <type>POSTGRESQL</type>
+    <access>Native</access>
+    <database>unsa_dw</database>
+    <port>5433</port>
+    <username>etl</username>
+    <password>etl2026</password>
+    <servername/>
+    <data_tablespace/>
+    <index_tablespace/>
+    <attributes>
+      <attribute><code>FORCE_IDENTIFIERS_TO_LOWERCASE</code><attribute>N</attribute></attribute>
+      <attribute><code>FORCE_IDENTIFIERS_TO_UPPERCASE</code><attribute>N</attribute></attribute>
+      <attribute><code>QUOTE_ALL_FIELDS</code><attribute>N</attribute></attribute>
+      <attribute><code>SUPPORTS_BOOLEAN_DATA_TYPE</code><attribute>Y</attribute></attribute>
+      <attribute><code>SUPPORTS_TIMESTAMP_DATA_TYPE</code><attribute>Y</attribute></attribute>
+    </attributes>
+  </connection>
+  <order>
+    <hop><from>Entrada CSV proyectos</from><to>Limpiar y derivar campos</to><enabled>Y</enabled></hop>
+    <hop><from>Limpiar y derivar campos</from><to>Ordenar por anio y titulo</to><enabled>Y</enabled></hop>
+    <hop><from>Ordenar por anio y titulo</from><to>Quitar duplicados</to><enabled>Y</enabled></hop>
+    <hop><from>Quitar duplicados</from><to>Cargar staging.stg_proyecto</to><enabled>Y</enabled></hop>
+  </order>
+  <step>
+    <name>Entrada CSV proyectos</name>
+    <type>CsvInput</type>
+    <description>Extraccion de la Fuente 1</description>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <partitioning>
+      <method>none</method>
+      <schema_name/>
+    </partitioning>
+    <filename>${Internal.Entry.Current.Directory}/../data/fuentes/f1_proyectos_vri.csv</filename>
+    <filename_field/>
+    <rownum_field/>
+    <include_filename>N</include_filename>
+    <separator>;</separator>
+    <enclosure>"</enclosure>
+    <header>Y</header>
+    <buffer_size>50000</buffer_size>
+    <lazy_conversion>N</lazy_conversion>
+    <add_filename_result>N</add_filename_result>
+    <parallel>N</parallel>
+    <newline_possible>Y</newline_possible>
+    <encoding>UTF-8</encoding>
+    <fields>
+      <field><name>anio</name><type>String</type><format/><currency/><decimal/><group/><length>-1</length><precision>-1</precision><trim_type>both</trim_type></field>
+      <field><name>titulo</name><type>String</type><format/><currency/><decimal/><group/><length>-1</length><precision>-1</precision><trim_type>both</trim_type></field>
+      <field><name>investigadores</name><type>String</type><format/><currency/><decimal/><group/><length>-1</length><precision>-1</precision><trim_type>both</trim_type></field>
+    </fields>
+    <GUI><xloc>128</xloc><yloc>208</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>Limpiar y derivar campos</name>
+    <type>ScriptValueMod</type>
+    <description>Limpieza, estandarizacion y columnas calculadas</description>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <partitioning>
+      <method>none</method>
+      <schema_name/>
+    </partitioning>
+    <compatible>N</compatible>
+    <optimizationLevel>9</optimizationLevel>
+    <jsScripts>
+      <jsScript>
+        <jsScript_type>0</jsScript_type>
+        <jsScript_name>Script 1</jsScript_name>
+        <jsScript_script>// --- Limpieza y estandarizacion (Fase 2, actividades 8-10) ---
+var t = (titulo == null) ? "" : titulo.replace(/\s+/g, " ").trim();
+var inv = (investigadores == null) ? "" : investigadores.replace(/\s+/g, " ").trim();
+
+var titulo_limpio = t;
+var titulo_norm = t.toUpperCase();                 // clave de integracion
+var anio_i = null;
+if (anio != null &amp;&amp; anio.trim() != "") {
+  anio_i = parseInt(anio.trim(), 10);
+}
+
+// columnas calculadas
+var partes = inv.split(";");
+var investigador_principal = (inv == "") ? null : partes[0].trim();
+var num_investigadores = (inv == "") ? 0 : partes.length;
+
+// tratamiento de registros invalidos (nulos)
+if (anio_i == null || isNaN(anio_i) || titulo_norm == "") {
+  trans_Status = SKIP_TRANSFORMATION;
+} else {
+  trans_Status = CONTINUE_TRANSFORMATION;
+}</jsScript_script>
+      </jsScript>
+    </jsScripts>
+    <fields>
+      <field><name>anio_i</name><rename>anio_i</rename><type>Integer</type><length>-1</length><precision>-1</precision><replace>N</replace></field>
+      <field><name>titulo_limpio</name><rename>titulo_limpio</rename><type>String</type><length>-1</length><precision>-1</precision><replace>N</replace></field>
+      <field><name>titulo_norm</name><rename>titulo_norm</rename><type>String</type><length>-1</length><precision>-1</precision><replace>N</replace></field>
+      <field><name>investigador_principal</name><rename>investigador_principal</rename><type>String</type><length>-1</length><precision>-1</precision><replace>N</replace></field>
+      <field><name>num_investigadores</name><rename>num_investigadores</rename><type>Integer</type><length>-1</length><precision>-1</precision><replace>N</replace></field>
+    </fields>
+    <GUI><xloc>304</xloc><yloc>208</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>Ordenar por anio y titulo</name>
+    <type>SortRows</type>
+    <description/>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <partitioning>
+      <method>none</method>
+      <schema_name/>
+    </partitioning>
+    <directory>${java.io.tmpdir}</directory>
+    <prefix>srt</prefix>
+    <sort_size>1000000</sort_size>
+    <free_memory/>
+    <compress>N</compress>
+    <compress_variable/>
+    <unique_rows>N</unique_rows>
+    <fields>
+      <field><name>anio_i</name><ascending>Y</ascending><case_sensitive>N</case_sensitive><collator_enabled>N</collator_enabled><collator_strength>0</collator_strength><presorted>N</presorted></field>
+      <field><name>titulo_norm</name><ascending>Y</ascending><case_sensitive>N</case_sensitive><collator_enabled>N</collator_enabled><collator_strength>0</collator_strength><presorted>N</presorted></field>
+    </fields>
+    <GUI><xloc>480</xloc><yloc>208</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>Quitar duplicados</name>
+    <type>Unique</type>
+    <description>Deduplicacion por (anio, titulo_norm)</description>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <partitioning>
+      <method>none</method>
+      <schema_name/>
+    </partitioning>
+    <count_rows>N</count_rows>
+    <count_field/>
+    <reject_duplicate_row>N</reject_duplicate_row>
+    <error_description/>
+    <fields>
+      <field><name>anio_i</name><case_insensitive>N</case_insensitive></field>
+      <field><name>titulo_norm</name><case_insensitive>Y</case_insensitive></field>
+    </fields>
+    <GUI><xloc>656</xloc><yloc>208</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>Cargar staging.stg_proyecto</name>
+    <type>TableOutput</type>
+    <description>Carga al area de staging del DW</description>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <partitioning>
+      <method>none</method>
+      <schema_name/>
+    </partitioning>
+    <connection>dw_postgres</connection>
+    <schema>staging</schema>
+    <table>stg_proyecto</table>
+    <commit>1000</commit>
+    <truncate>Y</truncate>
+    <ignore_errors>N</ignore_errors>
+    <use_batch>Y</use_batch>
+    <specify_fields>Y</specify_fields>
+    <partitioning_enabled>N</partitioning_enabled>
+    <partitioning_field/>
+    <partitioning_daily>N</partitioning_daily>
+    <partitioning_monthly>Y</partitioning_monthly>
+    <tablename_in_field>N</tablename_in_field>
+    <tablename_field/>
+    <tablename_in_table>Y</tablename_in_table>
+    <return_keys>N</return_keys>
+    <return_field/>
+    <fields>
+      <field><column_name>anio</column_name><stream_name>anio_i</stream_name></field>
+      <field><column_name>titulo</column_name><stream_name>titulo_limpio</stream_name></field>
+      <field><column_name>titulo_norm</column_name><stream_name>titulo_norm</stream_name></field>
+      <field><column_name>investigadores</column_name><stream_name>investigadores</stream_name></field>
+      <field><column_name>investigador_principal</column_name><stream_name>investigador_principal</stream_name></field>
+      <field><column_name>num_investigadores</column_name><stream_name>num_investigadores</stream_name></field>
+    </fields>
+    <GUI><xloc>848</xloc><yloc>208</yloc><draw>Y</draw></GUI>
+  </step>
+  <step_error_handling/>
+  <slave-step-copy-partition-distribution/>
+  <slave_transformation>N</slave_transformation>
+</transformation>

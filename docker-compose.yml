@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: unsa_etl_pg
+    environment:
+      POSTGRES_USER: etl
+      POSTGRES_PASSWORD: etl2026
+      POSTGRES_DB: unsa_dw
+    ports:
+      - "5433:5432"          # 5433 en el host para no chocar con un PostgreSQL local
+    volumes:
+      - ./sql/init:/docker-entrypoint-initdb.d:ro   # crea BD origen + staging + DW
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U etl -d unsa_dw"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  pgdata:
